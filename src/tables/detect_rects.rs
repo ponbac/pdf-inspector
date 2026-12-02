@@ -432,6 +432,9 @@ pub struct RectHintRegion {
     pub cluster_rects: Vec<(f32, f32, f32, f32)>,
 }
 
+/// Off in the Spindexer fork; see `detect_chart_regions`.
+const CLAIM_CHART_REGIONS: bool = false;
+
 /// Detect tables from explicit rectangle (`re`) operators in the PDF.
 ///
 /// Many PDFs draw cell borders using `re` (rectangle) operators.  Table pages
@@ -442,9 +445,6 @@ pub struct RectHintRegion {
 /// Also returns hint regions: bounding boxes of cell-sized rects from clusters
 /// that failed full grid validation.  These can be used to scope heuristic
 /// detection and prevent unrelated items from being merged into tables.
-/// Off in the Spindexer fork; see `detect_chart_regions`.
-const CLAIM_CHART_REGIONS: bool = false;
-
 /// Bounding boxes of chart-bar clusters on the page. Text inside these
 /// regions (axis labels, data values, legends) belongs to a figure and must
 /// not be gridded into a table by any detection strategy.
@@ -3644,7 +3644,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Spindexer fork: chart regions are not claimed"]
     fn chart_bars_produce_region_not_table() {
         let items: Vec<TextItem> = [
             ("38", 228.0, 638.0),
@@ -3658,8 +3657,13 @@ mod tests {
         .map(|&(t, x, y)| make_item(t, x, y, 9.0))
         .collect();
         let rects = chart_rects();
+        // Spindexer fork: no region is claimed, but table detection must still reject the bars.
         let regions = detect_chart_regions(&items, &rects, 1);
-        assert_eq!(regions.len(), 1, "expected one chart region");
+        assert_eq!(
+            regions.len(),
+            usize::from(CLAIM_CHART_REGIONS),
+            "expected one chart region"
+        );
         let (tables, hints) = detect_tables_from_rects(&items, &rects, 1);
         assert!(tables.is_empty(), "chart bars must not become a table");
         assert!(hints.is_empty(), "chart bars must not become a hint region");
@@ -3862,7 +3866,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Spindexer fork: chart regions are not claimed"]
     fn touching_segments_with_spaced_rows_remain_a_chart() {
         let row_edges = [
             [100.0, 140.0, 180.0, 220.0, 260.0],
@@ -3925,7 +3928,10 @@ mod tests {
                 page: 1,
             })
             .collect();
-        assert_eq!(detect_chart_regions(&items, &rects, 1).len(), 1);
+        assert_eq!(
+            detect_chart_regions(&items, &rects, 1).len(),
+            usize::from(CLAIM_CHART_REGIONS)
+        );
         let (tables, hints) = detect_tables_from_rects(&items, &rects, 1);
         assert!(tables.is_empty());
         assert!(hints.is_empty());
@@ -3980,7 +3986,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Spindexer fork: chart regions are not claimed"]
     fn frameless_segmented_chart_with_category_labels_remains_a_chart() {
         let row_edges = [
             [100.0, 140.0, 180.0, 220.0, 260.0],
@@ -4014,7 +4019,10 @@ mod tests {
                 page: 1,
             })
             .collect();
-        assert_eq!(detect_chart_regions(&items, &rects, 1).len(), 1);
+        assert_eq!(
+            detect_chart_regions(&items, &rects, 1).len(),
+            usize::from(CLAIM_CHART_REGIONS)
+        );
     }
 
     // --- detect_stacked_box_table ---

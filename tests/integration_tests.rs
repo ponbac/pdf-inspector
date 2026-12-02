@@ -11091,3 +11091,40 @@ fn spindexer_fork_keeps_values_of_shaded_table_rows() {
         assert!(md.contains(row), "missing {row} in {md}");
     }
 }
+
+/// Spindexer fork: the public per-page API keeps the native text of a raster page (a header over
+/// a scan, a caption beside outlined glyphs, a hidden layer under an image) instead of flagging
+/// the page for OCR and blanking it. The OCR path still flags these pages.
+#[test]
+fn spindexer_fork_keeps_native_text_of_raster_pages() {
+    for (fixture, text) in [
+        (
+            "tests/fixtures/scan_with_native_header_text.pdf",
+            "Order Detail Report by Account",
+        ),
+        (
+            "tests/fixtures/vector_outlined_text_with_caption.pdf",
+            "Fig 1",
+        ),
+    ] {
+        let buf = std::fs::read(fixture).unwrap();
+        let pages = extract_pages_markdown_mem(&buf, None).unwrap();
+        assert!(!pages.pages[0].needs_ocr, "{fixture}");
+        assert!(
+            pages.pages[0].markdown.contains(text),
+            "{fixture}: {:?}",
+            pages.pages[0].markdown
+        );
+        assert!(pages.pages_needing_ocr.is_empty(), "{fixture}");
+    }
+    for mode in [3u8, 7] {
+        let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
+            layer_mode: Some(mode),
+            ..SCAN_WITH_INVISIBLE_LAYER
+        }]);
+        let pages = extract_pages_markdown_mem(&buf, None).unwrap();
+        assert!(!pages.pages[0].needs_ocr, "mode {mode}");
+        assert!(!pages.pages[0].markdown.trim().is_empty(), "mode {mode}");
+        assert!(pages.ocr_reasons_by_page.is_empty(), "mode {mode}");
+    }
+}

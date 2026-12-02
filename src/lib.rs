@@ -620,7 +620,8 @@ pub(crate) fn extract_pages_markdown_mem_for_ocr(
     )
 }
 
-/// Off in the Spindexer fork; see where the page signals are read below.
+/// Off in the Spindexer fork for the public native API; see where the page signals are read
+/// below. The OCR path still flags these pages.
 const FLAG_RASTER_PAGES: bool = false;
 
 fn extract_pages_markdown_mem_impl(
@@ -772,16 +773,22 @@ fn extract_pages_markdown_mem_impl(
         // text layer it extracts describes the raster rather than being
         // the page's content. All three signals share one
         // analyze_page_content pass — see page_ocr_signals's doc comment.
-        let signals = lopdf_pages
-            .get(&page_1idx)
-            .map(|&page_id| detector::page_ocr_signals(&doc, page_id))
-            .unwrap_or_default();
+        //
         // Spindexer fork: without OCR, a raster page's native text, vector-outlined text and an
         // invisible text layer are the best text there is. Flagging them blanks the page and
-        // pushes the whole document to a plainer parser, as 20f24d1 did not.
-        let has_template_image = FLAG_RASTER_PAGES && signals.template_image_needs_ocr;
-        let has_vector_text = FLAG_RASTER_PAGES && signals.has_vector_text;
-        let has_invisible_text_layer = FLAG_RASTER_PAGES && signals.has_invisible_text_layer;
+        // pushes the whole document to a plainer parser, as 20f24d1 did not. The OCR path
+        // (`preserve_ocr_candidates`) keeps the flags; the native path skips the scan.
+        let signals = if FLAG_RASTER_PAGES || preserve_ocr_candidates {
+            lopdf_pages
+                .get(&page_1idx)
+                .map(|&page_id| detector::page_ocr_signals(&doc, page_id))
+                .unwrap_or_default()
+        } else {
+            Default::default()
+        };
+        let has_template_image = signals.template_image_needs_ocr;
+        let has_vector_text = signals.has_vector_text;
+        let has_invisible_text_layer = signals.has_invisible_text_layer;
 
         // Build markdown with document-wide font stats
         let options = MarkdownOptions {

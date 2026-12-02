@@ -1459,9 +1459,12 @@ mod tests {
     #[test]
     fn partial_native_scan_text_is_retained_only_inside_ocr_orchestration() {
         let bytes = std::fs::read("tests/fixtures/scan_with_native_header_text.pdf").unwrap();
+        // Spindexer fork: the public native API keeps the header instead of blanking the page.
         let public = crate::extract_pages_markdown_mem(&bytes, None).unwrap();
-        assert!(public.pages[0].needs_ocr);
-        assert!(public.pages[0].markdown.trim().is_empty());
+        assert!(!public.pages[0].needs_ocr);
+        assert!(public.pages[0]
+            .markdown
+            .contains("Order Detail Report by Account"));
 
         let ocr = crate::extract_pages_markdown_mem_for_ocr(
             &bytes,
