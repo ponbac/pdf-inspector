@@ -71,14 +71,14 @@ pub use markdown::{
 };
 pub use math::{extract_math_latex_in_regions_mem, MathGate, MathRegionLatex, PageMathRegions};
 pub use process_mode::ProcessMode;
+pub use text_quality::is_garbage_text;
 pub use types::{BoldSource, LayoutComplexity, PdfLine, PdfRect, TextItem};
 
 use lopdf::Document;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use text_quality::{
-    analyze_text_quality, detect_encoding_issues, is_cid_garbage, is_garbage_text,
-    region_items_have_decoding_issue,
+    analyze_text_quality, detect_encoding_issues, is_cid_garbage, region_items_have_decoding_issue,
 };
 use tounicode::FontCMaps;
 

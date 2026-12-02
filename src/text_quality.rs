@@ -433,7 +433,10 @@ fn is_private_use_char(ch: char) -> bool {
 /// Broken font encodings produce text like "----1-.-.-.___  --.-. .._ I_---."
 /// where most characters are punctuation/symbols. Real text in any language
 /// has >50% alphanumeric characters.
-pub(crate) fn is_garbage_text(markdown: &str) -> bool {
+///
+/// Public so that callers of the per-page API, which applies it only per page,
+/// can check a whole document's joined page text as the full pass does.
+pub fn is_garbage_text(markdown: &str) -> bool {
     let mut alphanum = 0usize;
     let mut non_alphanum = 0usize;
 
