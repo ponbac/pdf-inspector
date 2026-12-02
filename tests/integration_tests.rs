@@ -11135,9 +11135,11 @@ fn spindexer_fork_keeps_values_of_shaded_table_rows() {
     }
 }
 
-/// Spindexer fork: the public per-page API keeps the native text of a raster page (a header over
-/// a scan, a caption beside outlined glyphs, a hidden layer under an image) instead of flagging
-/// the page for OCR and blanking it. The OCR path still flags these pages.
+/// Spindexer fork: the public per-page API keeps the text the native pass extracts from a raster
+/// page (a header over a scan, a caption beside outlined glyphs, a layer under an image whose
+/// hidden render mode is set before `BT`, which the extractor does not carry into the text
+/// object) instead of flagging the page for OCR and blanking it. The OCR path still flags these
+/// pages.
 #[test]
 #[cfg_attr(
     not(feature = "keep-raster-page-text"),
@@ -11173,5 +11175,43 @@ fn spindexer_fork_keeps_native_text_of_raster_pages() {
         assert!(!pages.pages[0].needs_ocr, "mode {mode}");
         assert!(!pages.pages[0].markdown.trim().is_empty(), "mode {mode}");
         assert!(pages.ocr_reasons_by_page.is_empty(), "mode {mode}");
+    }
+}
+
+/// Spindexer fork: with the hidden render mode set inside each text object (`BT 3 Tr`, as OCR'd
+/// scans write it), the native pass reads no text from an invisible layer, so the page is still
+/// flagged and the caller falls back. The native pass does read text in clipping mode 7, and the
+/// fork keeps it.
+#[test]
+#[cfg_attr(
+    not(feature = "keep-raster-page-text"),
+    ignore = "needs the Spindexer fork's keep-raster-page-text feature"
+)]
+fn spindexer_fork_flags_a_layer_hidden_inside_its_text_objects() {
+    for mode in [3u8, 7] {
+        let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
+            layer_mode: Some(mode),
+            ..SCAN_WITH_INVISIBLE_LAYER
+        }]);
+        let mut doc = lopdf::Document::load_mem(&buf).unwrap();
+        let page_id = *doc.get_pages().get(&1).unwrap();
+        let content = String::from_utf8(doc.get_page_content(page_id)).unwrap();
+        let moved = content
+            .replace(&format!("{mode} Tr\n"), "")
+            .replace("BT ", &format!("BT {mode} Tr "));
+        assert_ne!(moved, content, "mode {mode}: the layer must be rewritten");
+        doc.change_page_content(page_id, moved.into_bytes())
+            .unwrap();
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).unwrap();
+
+        let page = &extract_pages_markdown_mem(&bytes, None).unwrap().pages[0];
+        if mode == 3 {
+            assert!(page.needs_ocr, "mode {mode}");
+            assert!(page.markdown.trim().is_empty(), "mode {mode}");
+        } else {
+            assert!(!page.needs_ocr, "mode {mode}");
+            assert!(!page.markdown.trim().is_empty(), "mode {mode}");
+        }
     }
 }
