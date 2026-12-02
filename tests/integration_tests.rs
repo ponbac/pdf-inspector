@@ -11188,30 +11188,19 @@ fn spindexer_fork_keeps_native_text_of_raster_pages() {
     ignore = "needs the Spindexer fork's keep-raster-page-text feature"
 )]
 fn spindexer_fork_flags_a_layer_hidden_inside_its_text_objects() {
-    for mode in [3u8, 7] {
-        let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
-            layer_mode: Some(mode),
-            ..SCAN_WITH_INVISIBLE_LAYER
-        }]);
-        let mut doc = lopdf::Document::load_mem(&buf).unwrap();
-        let page_id = *doc.get_pages().get(&1).unwrap();
-        let content = String::from_utf8(doc.get_page_content(page_id)).unwrap();
-        let moved = content
-            .replace(&format!("{mode} Tr\n"), "")
-            .replace("BT ", &format!("BT {mode} Tr "));
-        assert_ne!(moved, content, "mode {mode}: the layer must be rewritten");
-        doc.change_page_content(page_id, moved.into_bytes())
-            .unwrap();
-        let mut bytes = Vec::new();
-        doc.save_to(&mut bytes).unwrap();
-
-        let page = &extract_pages_markdown_mem(&bytes, None).unwrap().pages[0];
+    for mode in [3, 7] {
+        let buf = make_pdf_with_text_layer(mode, None);
+        let page = &extract_pages_markdown_mem(&buf, None).unwrap().pages[0];
         if mode == 3 {
             assert!(page.needs_ocr, "mode {mode}");
             assert!(page.markdown.trim().is_empty(), "mode {mode}");
         } else {
             assert!(!page.needs_ocr, "mode {mode}");
-            assert!(!page.markdown.trim().is_empty(), "mode {mode}");
+            assert!(
+                page.markdown.contains("quick brown fox"),
+                "mode {mode}: {:?}",
+                page.markdown
+            );
         }
     }
 }
