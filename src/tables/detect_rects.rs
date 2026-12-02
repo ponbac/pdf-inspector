@@ -442,6 +442,9 @@ pub struct RectHintRegion {
 /// Also returns hint regions: bounding boxes of cell-sized rects from clusters
 /// that failed full grid validation.  These can be used to scope heuristic
 /// detection and prevent unrelated items from being merged into tables.
+/// Off in the Spindexer fork; see `detect_chart_regions`.
+const CLAIM_CHART_REGIONS: bool = false;
+
 /// Bounding boxes of chart-bar clusters on the page. Text inside these
 /// regions (axis labels, data values, legends) belongs to a figure and must
 /// not be gridded into a table by any detection strategy.
@@ -450,6 +453,12 @@ pub fn detect_chart_regions(
     rects: &[PdfRect],
     page: u32,
 ) -> Vec<(f32, f32, f32, f32)> {
+    // Spindexer fork: shaded table cells can pass the bar-chart test, and claiming them here
+    // removes their numbers from the table (tests/fixtures/tnagriculture_06_12.pdf loses 43
+    // since #159). Table detection still rejects chart clusters on its own.
+    if !CLAIM_CHART_REGIONS {
+        return Vec::new();
+    }
     // Match detect_tables_from_rects: image placeholders are not text and
     // would defeat the bar-content check.
     let items_owned: Vec<TextItem> = items
@@ -3635,6 +3644,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Spindexer fork: chart regions are not claimed"]
     fn chart_bars_produce_region_not_table() {
         let items: Vec<TextItem> = [
             ("38", 228.0, 638.0),
@@ -3852,6 +3862,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Spindexer fork: chart regions are not claimed"]
     fn touching_segments_with_spaced_rows_remain_a_chart() {
         let row_edges = [
             [100.0, 140.0, 180.0, 220.0, 260.0],
@@ -3969,6 +3980,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Spindexer fork: chart regions are not claimed"]
     fn frameless_segmented_chart_with_category_labels_remains_a_chart() {
         let row_edges = [
             [100.0, 140.0, 180.0, 220.0, 260.0],
