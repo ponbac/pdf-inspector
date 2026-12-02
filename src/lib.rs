@@ -620,6 +620,9 @@ pub(crate) fn extract_pages_markdown_mem_for_ocr(
     )
 }
 
+/// Off in the Spindexer fork; see where the page signals are read below.
+const FLAG_RASTER_PAGES: bool = false;
+
 fn extract_pages_markdown_mem_impl(
     buffer: &[u8],
     pages: Option<&[u32]>,
@@ -773,9 +776,12 @@ fn extract_pages_markdown_mem_impl(
             .get(&page_1idx)
             .map(|&page_id| detector::page_ocr_signals(&doc, page_id))
             .unwrap_or_default();
-        let has_template_image = signals.template_image_needs_ocr;
-        let has_vector_text = signals.has_vector_text;
-        let has_invisible_text_layer = signals.has_invisible_text_layer;
+        // Spindexer fork: without OCR, a raster page's native text, vector-outlined text and an
+        // invisible text layer are the best text there is. Flagging them blanks the page and
+        // pushes the whole document to a plainer parser, as 20f24d1 did not.
+        let has_template_image = FLAG_RASTER_PAGES && signals.template_image_needs_ocr;
+        let has_vector_text = FLAG_RASTER_PAGES && signals.has_vector_text;
+        let has_invisible_text_layer = FLAG_RASTER_PAGES && signals.has_invisible_text_layer;
 
         // Build markdown with document-wide font stats
         let options = MarkdownOptions {
