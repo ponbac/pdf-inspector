@@ -11075,3 +11075,19 @@ fn test_renumbered_subset_whose_program_reads_the_renumbered_codes_is_remapped()
     );
     assert_eq!(read, ["(2)(4)"]);
 }
+
+/// Spindexer fork: shaded cells in this table pass the bar-chart test. Claiming them as a chart
+/// region before table detection dropped the values of every highlighted row (upstream #159).
+#[test]
+fn spindexer_fork_keeps_values_of_shaded_table_rows() {
+    let buf = std::fs::read("tests/fixtures/tnagriculture_06_12.pdf").unwrap();
+    let pages = extract_pages_markdown_mem(&buf, None).unwrap();
+    let md = &pages.pages[0].markdown;
+    for row in [
+        "|4|Dharmapuri|0||179|16|0||24|7|17,794|2|5,116|2|",
+        "|5|Dindigul|27|5|329|8|0||242|2|15|27|18,993|1|",
+        "|6|Erode|0||116|23|204|3|3|10|34,332|1|247|26|",
+    ] {
+        assert!(md.contains(row), "missing {row} in {md}");
+    }
+}
