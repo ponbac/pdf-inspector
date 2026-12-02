@@ -2889,7 +2889,10 @@ fn invisible_text_layer_reasons(page: u32) -> Vec<PageOcrReasons> {
 /// many glyphs the layer has: classification flags it for OCR with
 /// `invisible_text_layer`, and per-page extraction agrees.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_invisible_text_layer_under_covering_image_needs_ocr() {
     for mode in [3u8, 7] {
         let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
@@ -2989,7 +2992,10 @@ fn test_clip_text_filled_with_an_image_stays_text() {
 /// layer's first line shows the glyphs under it, and the page is a text
 /// page.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_clip_text_shows_only_where_paint_lands_on_it() {
     let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
         layer_mode: Some(7),
@@ -3026,7 +3032,10 @@ fn test_clip_text_shows_only_where_paint_lands_on_it() {
 /// lies on the page: a layer over one is not a layer nobody sees, while
 /// an image shifted a little still covers the page.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_image_drawn_off_the_page_does_not_cover_it() {
     let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
         image_dx: 500,
@@ -3060,7 +3069,10 @@ fn test_image_drawn_off_the_page_does_not_cover_it() {
 /// a page of visible text a text page, while the same image drawn and the
 /// same form invoked, and nothing else, are a layer nobody sees.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_resources_bound_but_unused_are_not_evidence() {
     let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
         covering_image: false,
@@ -3104,7 +3116,10 @@ fn test_resources_bound_but_unused_are_not_evidence() {
 /// a pattern drawing only paths, or a fill without a pattern, leaves a
 /// text page.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_pattern_filled_scan_is_covered() {
     let filled = GlyphLayerPage {
         covering_image: false,
@@ -3153,7 +3168,10 @@ fn test_pattern_filled_scan_is_covered() {
 /// does: the hidden layer over it is a layer nobody sees, while the same
 /// inline image shifted mostly off the page leaves a text page.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_inline_image_raster_covers_the_page() {
     let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
         inline_image: true,
@@ -3208,7 +3226,10 @@ fn test_inline_image_raster_covers_the_page() {
 /// images — covers the page as one draw does: the hidden layer over it
 /// is a layer nobody sees.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_scan_tiled_into_strips_is_covered() {
     for inline_image in [false, true] {
         let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
@@ -3241,7 +3262,10 @@ fn test_scan_tiled_into_strips_is_covered() {
 /// any other: hidden under a covering image it is a layer nobody sees;
 /// painted, it is a text page.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_quote_operator_layer_follows_the_render_mode() {
     let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
         quote_operators: true,
@@ -3297,7 +3321,10 @@ fn test_id_name_is_not_inline_image_data() {
 /// hidden layer lies outside the sample: that page still reports
 /// `invisible_text_layer`, the other pages `scanned`.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_hidden_layer_page_outside_the_sample_reports_its_reason() {
     // Twelve pages, sampled eight at a time — 1–7 and 12 — so that page 9
     // is not read for classification, whatever the default strategy.
@@ -3352,7 +3379,10 @@ fn test_hidden_layer_page_outside_the_sample_reports_its_reason() {
 /// is a scan first: classification and per-page extraction both name
 /// `invisible_text_layer` before `vector_text`.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_invisible_text_layer_is_the_first_reason_on_both_surfaces() {
     let buf = make_pdf_with_glyph_layer(&[GlyphLayerPage {
         layer_glyphs: 4,
@@ -3454,7 +3484,10 @@ fn test_covering_image_alone_stays_scanned() {
 /// A text page followed by such a scan: the document is mixed, and only
 /// the scan is flagged, with its specific reason.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_invisible_text_layer_page_after_a_text_page_is_flagged_alone() {
     let buf = make_pdf_with_glyph_layer(&[
         GlyphLayerPage {
@@ -6686,7 +6719,10 @@ fn test_extract_pages_markdown_does_not_ocr_text_page_with_watermark_image() {
 /// extract that caption cleanly — non-empty, non-garbled — so the
 /// existing empty/garbage-text checks alone couldn't catch it.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_extract_pages_markdown_ocrs_page_with_vector_outlined_text() {
     let buf = std::fs::read("tests/fixtures/vector_outlined_text_with_caption.pdf").unwrap();
 
@@ -6755,7 +6791,10 @@ fn test_process_pdf_recovers_corrupted_startxref_pointer() {
 /// needs OCR. Both must now agree it needs OCR, and the markdown must not
 /// be returned as if the extraction were trustworthy.
 #[test]
-#[ignore = "Spindexer fork: raster pages are not flagged for OCR"]
+#[cfg_attr(
+    feature = "keep-raster-page-text",
+    ignore = "Spindexer fork: raster pages are not flagged for OCR"
+)]
 fn test_extract_pages_markdown_agrees_with_classify_on_scan_with_native_header() {
     let buf = std::fs::read("tests/fixtures/scan_with_native_header_text.pdf").unwrap();
 
@@ -11079,6 +11118,10 @@ fn test_renumbered_subset_whose_program_reads_the_renumbered_codes_is_remapped()
 /// Spindexer fork: shaded cells in this table pass the bar-chart test. Claiming them as a chart
 /// region before table detection dropped the values of every highlighted row (upstream #159).
 #[test]
+#[cfg_attr(
+    not(feature = "keep-shaded-table-values"),
+    ignore = "needs the Spindexer fork's keep-shaded-table-values feature"
+)]
 fn spindexer_fork_keeps_values_of_shaded_table_rows() {
     let buf = std::fs::read("tests/fixtures/tnagriculture_06_12.pdf").unwrap();
     let pages = extract_pages_markdown_mem(&buf, None).unwrap();
@@ -11096,6 +11139,10 @@ fn spindexer_fork_keeps_values_of_shaded_table_rows() {
 /// a scan, a caption beside outlined glyphs, a hidden layer under an image) instead of flagging
 /// the page for OCR and blanking it. The OCR path still flags these pages.
 #[test]
+#[cfg_attr(
+    not(feature = "keep-raster-page-text"),
+    ignore = "needs the Spindexer fork's keep-raster-page-text feature"
+)]
 fn spindexer_fork_keeps_native_text_of_raster_pages() {
     for (fixture, text) in [
         (

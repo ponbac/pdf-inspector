@@ -432,19 +432,9 @@ pub struct RectHintRegion {
     pub cluster_rects: Vec<(f32, f32, f32, f32)>,
 }
 
-/// Off in the Spindexer fork; see `detect_chart_regions`.
-const CLAIM_CHART_REGIONS: bool = false;
+/// Off with the Spindexer fork's `keep-shaded-table-values` feature; see `detect_chart_regions`.
+const CLAIM_CHART_REGIONS: bool = !cfg!(feature = "keep-shaded-table-values");
 
-/// Detect tables from explicit rectangle (`re`) operators in the PDF.
-///
-/// Many PDFs draw cell borders using `re` (rectangle) operators.  Table pages
-/// typically have 100-200+ rects while non-table pages have < 30.  This function
-/// clusters spatially connected rectangles into groups, then identifies grids of
-/// cell-sized rectangles within each cluster and assigns text items to cells.
-///
-/// Also returns hint regions: bounding boxes of cell-sized rects from clusters
-/// that failed full grid validation.  These can be used to scope heuristic
-/// detection and prevent unrelated items from being merged into tables.
 /// Bounding boxes of chart-bar clusters on the page. Text inside these
 /// regions (axis labels, data values, legends) belongs to a figure and must
 /// not be gridded into a table by any detection strategy.
@@ -453,9 +443,10 @@ pub fn detect_chart_regions(
     rects: &[PdfRect],
     page: u32,
 ) -> Vec<(f32, f32, f32, f32)> {
-    // Spindexer fork: shaded table cells can pass the bar-chart test, and claiming them here
-    // removes their numbers from the table (tests/fixtures/tnagriculture_06_12.pdf loses 43
-    // since #159). Table detection still rejects chart clusters on its own.
+    // Spindexer fork (`keep-shaded-table-values`): shaded table cells can pass the bar-chart test,
+    // and claiming them here removes their numbers from the table
+    // (tests/fixtures/tnagriculture_06_12.pdf loses 43 since #159). Table detection still rejects
+    // chart clusters on its own.
     if !CLAIM_CHART_REGIONS {
         return Vec::new();
     }
@@ -522,6 +513,16 @@ fn detect_direct_rect_table(
         .or_else(|| detect_stacked_box_table(items, rects, page))
 }
 
+/// Detect tables from explicit rectangle (`re`) operators in the PDF.
+///
+/// Many PDFs draw cell borders using `re` (rectangle) operators.  Table pages
+/// typically have 100-200+ rects while non-table pages have < 30.  This function
+/// clusters spatially connected rectangles into groups, then identifies grids of
+/// cell-sized rectangles within each cluster and assigns text items to cells.
+///
+/// Also returns hint regions: bounding boxes of cell-sized rects from clusters
+/// that failed full grid validation.  These can be used to scope heuristic
+/// detection and prevent unrelated items from being merged into tables.
 pub fn detect_tables_from_rects(
     items: &[TextItem],
     rects: &[PdfRect],
@@ -3657,7 +3658,8 @@ mod tests {
         .map(|&(t, x, y)| make_item(t, x, y, 9.0))
         .collect();
         let rects = chart_rects();
-        // Spindexer fork: no region is claimed, but table detection must still reject the bars.
+        // With the Spindexer fork feature no region is claimed; table detection must still reject
+        // the bars either way.
         let regions = detect_chart_regions(&items, &rects, 1);
         assert_eq!(
             regions.len(),

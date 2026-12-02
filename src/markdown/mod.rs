@@ -2869,7 +2869,10 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Spindexer fork: chart regions are not claimed"]
+    #[cfg_attr(
+        feature = "keep-shaded-table-values",
+        ignore = "Spindexer fork: chart regions are not claimed"
+    )]
     fn chart_prose_order_survives_physical_gutter_detection() {
         let mut items = Vec::new();
         for row in 0..20 {

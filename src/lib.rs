@@ -620,9 +620,9 @@ pub(crate) fn extract_pages_markdown_mem_for_ocr(
     )
 }
 
-/// Off in the Spindexer fork for the public native API; see where the page signals are read
-/// below. The OCR path still flags these pages.
-const FLAG_RASTER_PAGES: bool = false;
+/// Off with the Spindexer fork's `keep-raster-page-text` feature; see where the page signals are
+/// read below. The OCR path flags these pages either way.
+const FLAG_RASTER_PAGES: bool = !cfg!(feature = "keep-raster-page-text");
 
 fn extract_pages_markdown_mem_impl(
     buffer: &[u8],

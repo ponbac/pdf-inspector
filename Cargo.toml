@@ -100,6 +100,13 @@ render-pdfium = ["vision", "dep:firecrawl-pdfium"]
 # Complete native OCR path. This remains opt-in so default library,
 # renderer-only, and browser consumers do not inherit inference or HTTP/TLS.
 ocr = ["render-pdfium", "ocr-oar", "model-download"]
+# Spindexer fork. The public per-page API keeps the native text of raster pages (native text over
+# a scan, vector-outlined text, an invisible text layer) instead of flagging them for OCR and
+# blanking them. The OCR path still flags them.
+keep-raster-page-text = []
+# Spindexer fork. Table detection runs before any chart-region claim: shaded table cells can pass
+# the bar-chart test, and claiming them drops their values.
+keep-shaded-table-values = []
 
 [[bin]]
 name = "pdf2md"
